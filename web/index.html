@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dart — Modern 3D Arrow Puzzle</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body class="theme-light">
+
+  <!-- ==================================================================== -->
+  <!-- MAIN MENU VIEW                                                       -->
+  <!-- ==================================================================== -->
+  <div id="view-menu" class="view">
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M4 16V10H16.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M21 10L13.5 5L11.8 6.8L16.3 10L11.8 13.2L13.5 15L21 10Z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title">DART</div>
+            <div class="brand-sub">Modern 3D Arrow Puzzle</div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <div class="pill score-pill" title="Arrows cleared during this session">
+            <span class="pill-label">Session</span>
+            <strong id="menu-session-score" class="tabular">0</strong>
+          </div>
+          <button id="menu-sound-btn" type="button" class="icon-btn" title="Toggle Sound Effects">♪ On</button>
+          <button id="menu-theme-btn" type="button" class="icon-btn" title="Switch Light / Dark Mode">☾ Dark</button>
+          <button id="menu-settings-btn" type="button" class="icon-btn" title="Settings &amp; Statistics" aria-label="Settings">⚙</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="menu-main">
+      <div class="menu-container">
+        <div class="menu-hero">
+          <h1>Choose Your Challenge</h1>
+          <p class="muted">
+            Clear every arrow by clicking pieces with an unobstructed path ahead. Every square is 100% filled and verified solvable — win 10 levels in a stage to advance automatically.
+          </p>
+        </div>
+
+        <div id="stage-grid" class="stage-grid"></div>
+
+        <div class="menu-footer muted">
+          <span>All 6 stages open from the start</span>
+          <span class="dot-sep">·</span>
+          <span>Offline Ready</span>
+          <span class="dot-sep">·</span>
+          <span>Progress Saved Automatically</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- GAMEPLAY VIEW                                                        -->
+  <!-- ==================================================================== -->
+  <div id="view-game" class="view hidden">
+    <header class="top-bar game-bar">
+      <div class="top-bar-inner game-bar-inner">
+        <!-- Left: Always-available Menu/Quit button + Stage Info -->
+        <div class="game-left">
+          <button id="btn-quit-menu" type="button" class="icon-btn quit-btn" title="Quit to Main Menu (Esc)">
+            <span>←</span><span>Menu</span>
+          </button>
+          <span class="game-wordmark">DART</span>
+          <button id="hud-stage-badge" type="button" class="pill stage-pill" title="Open Level Select">
+            Beginner (10×10) · Level 1 / 10
+          </button>
+        </div>
+
+        <!-- Center: Hearts -->
+        <div id="hud-hearts" class="hearts-row" aria-label="Remaining Hearts"></div>
+
+        <!-- Right: Live Session Score + Quick Controls -->
+        <div class="top-actions">
+          <div class="pill score-pill" title="Total arrows cleared this session">
+            <span class="pill-label">Cleared</span>
+            <strong id="hud-session-score" class="tabular">0</strong>
+          </div>
+          <button id="game-sound-btn" type="button" class="icon-btn" title="Toggle Sound Effects">♪ On</button>
+          <button id="game-theme-btn" type="button" class="icon-btn" title="Switch Light / Dark Mode">☾ Dark</button>
+          <button id="game-settings-btn" type="button" class="icon-btn" title="Settings &amp; Statistics" aria-label="Settings">⚙</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-main">
+      <!-- Perfectly Square Centered Playing Board -->
+      <div id="board-stage" class="board-stage">
+        <canvas id="game-canvas" class="game-canvas"></canvas>
+
+        <!-- LEVEL COMPLETE OVERLAY -->
+        <div id="overlay-complete" class="board-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+          <div class="modal-card animate-pop">
+            <div class="modal-header-stack">
+              <div id="complete-badge" class="status-badge badge-success">✦ Level Cleared</div>
+              <h2 id="complete-title" class="modal-title">Level 1 Complete!</h2>
+              <p id="complete-sub" class="modal-sub muted">Beginner Stage · 10×10 Board</p>
+            </div>
+
+            <div class="stats-grid-3">
+              <div class="stat-box">
+                <div class="stat-label muted">Moves</div>
+                <div id="stat-moves" class="stat-value tabular">0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label muted">Best</div>
+                <div id="stat-best" class="stat-value tabular">0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label muted">Hearts</div>
+                <div id="stat-hearts" class="stat-value tabular">5 / 5</div>
+              </div>
+            </div>
+
+            <div class="session-banner">
+              <span class="muted">Session Arrows Cleared</span>
+              <strong id="stat-session" class="tabular">0</strong>
+            </div>
+
+            <div class="progress-block">
+              <div class="progress-row">
+                <span id="complete-prog-label" class="muted">Stage Progress</span>
+                <strong id="complete-prog-val" class="tabular">1 / 10</strong>
+              </div>
+              <div class="progress-track">
+                <div id="complete-prog-fill" class="progress-fill" style="width: 10%"></div>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button id="btn-next-level" type="button" class="btn-primary">Next Level ›</button>
+              <div class="modal-actions-row">
+                <button id="btn-complete-replay" type="button" class="btn-secondary">↻ Replay</button>
+                <button id="btn-complete-menu" type="button" class="btn-secondary">← Menu</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- OUT OF HEARTS -> GAME OVER & RETURN TO MENU -->
+        <div id="overlay-failed" class="board-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="failed-title">
+          <div class="modal-card animate-pop">
+            <div class="modal-header-stack">
+              <div class="status-badge badge-danger">Out of Hearts</div>
+              <h2 id="failed-title" class="modal-title">Game Over</h2>
+              <p class="modal-sub muted">All hearts used — returning to the main menu…</p>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-failed-menu" type="button" class="btn-primary">← Return to Menu Now</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Bottom Action Dock -->
+      <div class="action-dock" role="toolbar" aria-label="Game controls">
+        <span id="dock-remaining" class="dock-stat tabular">Arrows: 0</span>
+        <span class="dock-sep"></span>
+        <span id="dock-moves" class="dock-stat tabular">Moves: 0</span>
+        <span class="dock-sep"></span>
+        <button id="btn-undo" type="button" class="dock-btn" title="Undo Last Move (Z)">↩ Undo</button>
+        <button id="btn-hint" type="button" class="dock-btn" title="Highlight a Clear Arrow (H)">✦ Hint (3)</button>
+        <button id="btn-restart" type="button" class="dock-btn" title="Restart Level (R)">↻ Restart</button>
+        <span class="dock-sep"></span>
+        <div class="zoom-group">
+          <button id="btn-zoom-out" type="button" class="dock-btn zoom-btn" title="Zoom Out (-)">−</button>
+          <button id="btn-zoom-reset" type="button" class="dock-btn zoom-val tabular" title="Reset Zoom (0)">100%</button>
+          <button id="btn-zoom-in" type="button" class="dock-btn zoom-btn" title="Zoom In (+)">+</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- LEVEL SELECT MODAL                                                   -->
+  <!-- ==================================================================== -->
+  <div id="modal-levels" class="screen-modal hidden" role="dialog" aria-modal="true" aria-labelledby="levels-modal-title">
+    <div class="screen-modal-backdrop" data-close-modal="modal-levels"></div>
+    <div class="screen-modal-card animate-pop">
+      <div class="screen-modal-header">
+        <div>
+          <h2 id="levels-modal-title" class="modal-title-sm">Beginner Levels</h2>
+          <p id="levels-modal-sub" class="modal-sub-sm muted">10×10 Full Square · 5 Hearts</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-levels" aria-label="Close">✕</button>
+      </div>
+      <div id="levels-stage-tabs" class="stage-tabs"></div>
+      <div id="levels-grid" class="levels-grid"></div>
+      <div class="levels-legend muted">
+        <span>★ Perfect Clear (No Hearts Lost)</span>
+        <span>·</span>
+        <span>Numbers show Best Moves</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- SETTINGS & STATISTICS MODAL                                          -->
+  <!-- ==================================================================== -->
+  <div id="modal-settings" class="screen-modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="screen-modal-backdrop" data-close-modal="modal-settings"></div>
+    <div class="screen-modal-card settings-card animate-pop">
+      <div class="screen-modal-header">
+        <div>
+          <h2 id="settings-modal-title" class="modal-title-sm">Settings &amp; Statistics</h2>
+          <p class="modal-sub-sm muted">Preferences are saved automatically</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-settings" aria-label="Close">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Appearance</div>
+            <div class="settings-desc muted">Classic Gallery Light or Cyber Neon Dark</div>
+          </div>
+          <div class="segmented">
+            <button id="set-theme-light" type="button" class="seg-btn">Light</button>
+            <button id="set-theme-dark" type="button" class="seg-btn">Dark</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Sound Effects</div>
+            <div class="settings-desc muted">Subtle synthesized glide, bump &amp; chime cues</div>
+          </div>
+          <div class="segmented">
+            <button id="set-sound-on" type="button" class="seg-btn">On</button>
+            <button id="set-sound-off" type="button" class="seg-btn">Off</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-heading">Lifetime Statistics</div>
+        <div class="stats-grid-3">
+          <div class="stat-box">
+            <div class="stat-label muted">Levels Won</div>
+            <div id="life-levels" class="stat-value tabular">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label muted">Arrows Cleared</div>
+            <div id="life-arrows" class="stat-value tabular">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label muted">Perfect Clears</div>
+            <div id="life-perfect" class="stat-value tabular">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-heading">Shortcuts</div>
+        <div class="shortcuts-list muted">
+          <span><kbd>Z</kbd> Undo</span>
+          <span><kbd>H</kbd> Hint</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>D</kbd> Light/Dark</span>
+          <span><kbd>+</kbd> / <kbd>−</kbd> Zoom</span>
+          <span><kbd>Esc</kbd> Menu</span>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <button id="btn-reset-progress" type="button" class="btn-danger-outline">Reset Saved Progress</button>
+        <button type="button" class="btn-secondary" data-close-modal="modal-settings">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Offline Game Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/custom-levels.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
